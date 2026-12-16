@@ -22,17 +22,26 @@ fun parseHexColor(hex: String, fallback: Color): Color {
 
 @Composable
 fun SchoolEstateTheme(branding: Branding?, content: @Composable () -> Unit) {
-    val primary = parseHexColor(branding?.primaryColor ?: "#1d4ed8", Color(0xFF1D4ED8))
-    val secondary = parseHexColor(branding?.secondaryColor ?: "#0f172a", Color(0xFF0F172A))
-    val tertiary = parseHexColor(branding?.accentColor ?: "#10b981", Color(0xFF10B981))
+    // Akkhor default palette: Warm Gold (#FF9D01), Deep Navy (#042954), Teal Accent (#40DFCD), Ash Canvas (#F0F1F3)
+    val primaryHex = branding?.primaryColor?.takeIf { it.isNotBlank() && it != "#1d4ed8" } ?: "#FF9D01"
+    val secondaryHex = branding?.secondaryColor?.takeIf { it.isNotBlank() && it != "#0f172a" } ?: "#042954"
+    val accentHex = branding?.accentColor?.takeIf { it.isNotBlank() && it != "#10b981" } ?: "#40DFCD"
+
+    val primary = parseHexColor(primaryHex, Color(0xFFFF9D01))
+    val secondary = parseHexColor(secondaryHex, Color(0xFF042954))
+    val tertiary = parseHexColor(accentHex, Color(0xFF40DFCD))
 
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = primary,
+            onPrimary = Color.White,
             secondary = secondary,
+            onSecondary = Color.White,
             tertiary = tertiary,
-            background = Color(0xFFF8FAFC),
+            background = Color(0xFFF0F1F3),
             surface = Color.White,
+            primaryContainer = Color(0xFFFFF2D8),
+            onPrimaryContainer = Color(0xFF042954),
         ),
         content = content,
     )
