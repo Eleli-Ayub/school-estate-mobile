@@ -3,5 +3,5 @@ package com.schoolestate.mobile
 import androidx.compose.ui.window.ComposeUIViewController
 
 fun MainViewController() = ComposeUIViewController {
-    SchoolEstateApp(apiBaseUrl = "http://localhost/api/v1")
+    SchoolEstateApp(apiBaseUrl = "https://school-api.eleliafrika.com/api/v1")
 }

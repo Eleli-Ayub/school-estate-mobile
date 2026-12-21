@@ -12,7 +12,7 @@ import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
 
 class SchoolApiClient(
-    private val baseUrl: String = "http://10.0.2.2/api/v1",
+    private val baseUrl: String = "https://school-api.eleliafrika.com/api/v1",
     val tokenStore: TokenStore = TokenStore(),
 ) {
     private val json = Json {

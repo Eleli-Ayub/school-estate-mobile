@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SchoolEstateApp(apiBaseUrl: String = "http://10.0.2.2/api/v1") {
+fun SchoolEstateApp(apiBaseUrl: String = "https://school-api.eleliafrika.com/api/v1") {
     val api = remember { SchoolApiClient(baseUrl = apiBaseUrl) }
     val scope = rememberCoroutineScope()
     var session by remember { mutableStateOf<LoginResponse?>(null) }

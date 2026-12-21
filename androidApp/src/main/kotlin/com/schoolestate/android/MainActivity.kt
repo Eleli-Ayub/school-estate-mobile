@@ -8,8 +8,9 @@ import com.schoolestate.mobile.SchoolEstateApp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val apiUrl = getString(R.string.api_url)
         setContent {
-            SchoolEstateApp(apiBaseUrl = "http://10.0.2.2/api/v1")
+            SchoolEstateApp(apiBaseUrl = apiUrl)
         }
     }
 }

@@ -5,4 +5,8 @@ build/
 *.iml
 local.properties
 *.keystore
+*.p12
+*.jks
+keystore.properties
+androidApp/google-services.json
 .DS_Store
