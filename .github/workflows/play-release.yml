@@ -1,0 +1,104 @@
+# Builds the signed Android App Bundle (AAB) for Google Play, on GitHub's machines.
+# Run it from the Actions tab (Play release > Run workflow). The AAB is attached to the run as "school-estate-play-aab";
+# when the PLAY_SERVICE_ACCOUNT_JSON secret is set it is also sent to the chosen Play track.
+# Uses the same signing secrets as the Firebase workflow (SCHOOL_*), plus PLAY_SERVICE_ACCOUNT_JSON.
+name: Play release
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Play track (internal, alpha = closed testing, beta = open testing, production)
+        default: internal
+        type: choice
+        options: [internal, alpha, beta, production]
+      notes:
+        description: What changed (shown to testers)
+        default: New build
+      draft:
+        description: Upload as a draft release (needed until the app's first release is rolled out in Play Console)
+        type: boolean
+        default: false
+      api_url:
+        description: API address built into the app
+        default: https://school-api.eleliafrika.com/api/v1
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: .
+    env:
+      HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+      API_URL: ${{ inputs.api_url }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Signing key and Firebase config
+        env:
+          KEYSTORE_B64: ${{ secrets.SCHOOL_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.SCHOOL_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SCHOOL_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SCHOOL_KEY_PASSWORD }}
+          GOOGLE_SERVICES_B64: ${{ secrets.SCHOOL_GOOGLE_SERVICES_B64 }}
+        run: |
+          [ -n "$KEYSTORE_B64" ] || { echo "::error::SCHOOL_KEYSTORE_B64 secret is missing"; exit 1; }
+          dir="$RUNNER_TEMP/signing"; mkdir -p "$dir"; chmod 700 "$dir"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$dir/upload.p12"
+          {
+            echo "storeFile=$dir/upload.p12"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > "$dir/keystore.properties"
+          echo "SCHOOL_KEYSTORE_PROPERTIES=$dir/keystore.properties" >> "$GITHUB_ENV"
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then printf '%s' "$GOOGLE_SERVICES_B64" | base64 -d > androidApp/google-services.json; fi
+
+      - name: Build the bundle
+        run: |
+          # Same numbering as the Firebase builds (minutes since 2026), so codes always go up.
+          code=$(( ($(date +%s) - 1767225600) / 60 ))
+          echo "Version code $code"
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :androidApp:bundleRelease -PschoolApiUrl="$API_URL" -PschoolVersionCode="$code"
+          aab=$PWD/androidApp/build/outputs/bundle/release/androidApp-release.aab
+          [ -f "$aab" ] || { echo "::error::no bundle was built"; exit 1; }
+          jarsigner -verify "$aab" >/dev/null || { echo "::error::the bundle is not signed"; exit 1; }
+          echo "AAB=$aab" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: school-estate-play-aab
+          path: ${{ env.AAB }}
+          retention-days: 30
+
+      - name: Release notes file
+        run: mkdir -p "$RUNNER_TEMP/whatsnew" && printf '%s\n' "$NOTES" > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+
+      - name: Send to Google Play
+        if: env.HAS_PLAY_KEY == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.schoolestate.android
+          releaseFiles: ${{ env.AAB }}
+          track: ${{ inputs.track }}
+          status: ${{ (inputs.draft || inputs.track == 'production') && 'draft' || 'completed' }}
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew

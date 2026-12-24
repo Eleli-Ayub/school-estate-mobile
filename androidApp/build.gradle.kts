@@ -25,11 +25,11 @@ val signing = Properties().apply {
 
 android {
     namespace = "com.schoolestate.android"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.schoolestate.android"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (project.findProperty("schoolVersionCode") as String?)?.toInt() ?: 1
         versionName = "1.0.0"
 
